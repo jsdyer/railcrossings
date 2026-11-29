@@ -1,0 +1,50 @@
+{
+  "label": "Province or territory",
+  "search": "Road, crossing number, municipality or railway",
+  "default_group": "BC",
+  "default_query": "17590",
+  "source_note": "Transport Canada’s 2023 inventory records reported crossing characteristics and traffic estimates. Conditions and volumes may have changed.",
+  "credit": "Transport Canada, Grade Crossings Inventory, Open Government Licence – Canada. Traffic figures are estimates from the 2023 edition.",
+  "related": [
+    [
+      "Road crash history",
+      "https://coolcode.ca/crossingrecord/"
+    ],
+    [
+      "Transportation occurrences",
+      "https://coolcode.ca/occurrenceatlas/"
+    ]
+  ],
+  "examples": [
+    [
+      "langley-96-avenue-crossing",
+      "96 Avenue railway crossing in Langley, BC",
+      "BC",
+      "17590"
+    ],
+    [
+      "mississauga-lorne-park-crossing",
+      "Lorne Park Road railway crossing in Mississauga",
+      "ON",
+      "11635"
+    ],
+    [
+      "halifax-railway-crossings",
+      "Railway crossings in Halifax, Nova Scotia",
+      "NS",
+      "Halifax"
+    ],
+    [
+      "calgary-railway-crossings",
+      "Railway crossings in Calgary, Alberta",
+      "AB",
+      "Calgary"
+    ],
+    [
+      "saskatoon-railway-crossings",
+      "Railway crossings in Saskatoon, Saskatchewan",
+      "SK",
+      "Saskatoon"
+    ]
+  ]
+}

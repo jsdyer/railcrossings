@@ -1,16 +1,22 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "railcrossings",
+  "title": "Rail Crossings",
+  "description": "Search Transport Canada’s inventory of road and railway crossings.",
+  "category": "places",
+  "tags": [
+    "rail",
+    "crossings",
+    "roads",
+    "Canada",
+    "transport"
+  ],
+  "icon": "map",
+  "url": "/railcrossings/",
+  "source": "https://github.com/jsdyer/railcrossings",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "Transport Canada’s 2023 inventory records reported crossing characteristics and traffic estimates. Conditions and volumes may have changed."
   }
 }
