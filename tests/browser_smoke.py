@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import os
 import shutil
 import tempfile
 import threading
@@ -20,24 +21,69 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
                 page = browser.new_page(viewport={'width': 390, 'height': 844})
                 errors = []
+                tiles = []
+                def intercept(route):
+                    if 'tile.openstreetmap.org/' in route.request.url:
+                        tiles.append(route.request.url)
+                    route.abort()
+                page.route('https://**/*', intercept)
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.goto(f'http://127.0.0.1:{server.server_port}/example-tool/')
                 page.wait_for_selector('.record', timeout=30000)
                 assert 'matching record' in page.locator('#status').inner_text()
                 assert page.locator('#query').bounding_box()['y'] < 844
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                assert not tiles
+                page.set_viewport_size({'width':320, 'height':760})
+                page.click('#toggle')
+                page.wait_for_selector('.cluster')
+                page.wait_for_selector('#tile-error')
+                assert tiles
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                before = page.locator('.pin').count()
+                page.locator('.cluster').first.click()
+                page.click('#fit')
+                assert page.locator('.pin').count() == before
+                page.get_by_role('button', name='96 Avenue').click()
+                page.locator('.pin.single').first.click()
+                assert '17590' in page.locator('#selection').inner_text()
+                page.get_by_role('button', name='Back to map').click()
+                page.get_by_role('button', name='Show on map').first.click()
+                page.wait_for_selector('#selection')
+                assert '49.17303' in page.locator('#selection').inner_text()
+                page.get_by_role('button', name='Halifax', exact=True).click()
+                page.wait_for_function("document.querySelector('#status').textContent.includes('Nova Scotia')")
+                assert page.locator('#selection').is_hidden()
+                page.select_option('#access','Public')
+                assert 'Public' in page.locator('.record').first.inner_text()
+                page.select_option('#access','')
+                page.select_option('#group','BC')
+                page.wait_for_function("document.querySelector('#status').textContent.includes('British Columbia') && !document.querySelector('#more').hidden")
+                page.click('#more')
+                assert page.locator('#results .record').count() == 60
+                page.fill('#query','51004')
+                page.get_by_text('No usable location in this edition.').first.wait_for()
+                page.wait_for_selector('#toggle:disabled')
+                assert page.locator('#map-panel').is_hidden()
                 page.locator('#query').fill('<img src=x onerror=alert(1)>')
                 page.wait_for_timeout(350)
-                assert page.locator('img').count() == 0
+                assert page.locator('#results img').count() == 0
                 assert '0 matching records' in page.locator('#status').inner_text()
+                page.set_viewport_size({'width':1280, 'height':900})
+                page.goto(f'http://127.0.0.1:{server.server_port}/example-tool/?area=BC&q=17590&tc=17590')
+                page.wait_for_selector('.record')
+                assert page.locator('.record').count() == 1
+                page.get_by_role('button',name='Show on map').click()
+                page.wait_for_selector('#selection')
+                assert '96 Th Ave' in page.locator('#selection').inner_text()
                 assert not errors, errors
                 browser.close()
         finally:
             server.shutdown()
-    print('Browser checks passed: default result, safe search and mobile layout')
+    print('Browser checks passed: map grouping, list, filters, missing locations, links and mobile layout')
 
 if __name__ == '__main__':
     main()

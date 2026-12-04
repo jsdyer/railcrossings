@@ -2,7 +2,7 @@
   "label": "Province or territory",
   "search": "Road, crossing number, municipality or railway",
   "default_group": "BC",
-  "default_query": "17590",
+  "default_query": "Langley",
   "source_note": "Transport Canada’s 2023 inventory records reported crossing characteristics and traffic estimates. Conditions and volumes may have changed.",
   "credit": "Transport Canada, Grade Crossings Inventory, Open Government Licence – Canada. Traffic figures are estimates from the 2023 edition.",
   "related": [
@@ -14,6 +14,12 @@
       "Transportation occurrences",
       "https://coolcode.ca/occurrenceatlas/"
     ]
+  ],
+  "shortcuts": [
+    ["Langley", "BC", "Langley"],
+    ["96 Avenue", "BC", "17590"],
+    ["Halifax", "NS", "Halifax"],
+    ["Calgary", "AB", "Calgary"]
   ],
   "examples": [
     [

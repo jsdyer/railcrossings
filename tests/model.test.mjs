@@ -11,3 +11,13 @@ test('treats markup as plain searchable text', () => {
   assert.equal(matches({ t: '<img>', d: [] }, '<img>'), true);
   assert.equal(normalise('Québec'), 'quebec');
 });
+import { accessOf, groupsInView } from '../web/model.mjs';
+test('viewport grouping retains coincident records and omits missing or distant positions', () => {
+  const rows = [[1, 2], [1, 2], [2, 3], [80, 3], [1000, 3], null].map(point => ({point}));
+  const groups = groupsInView(rows, ([x,y]) => ({x,y}), {contains: ([x]) => x < 100});
+  assert.deepEqual(groups, [rows.slice(0,3), [rows[3]]]);
+});
+test('missing access stays unreported', () => {
+  assert.equal(accessOf({d:[]}), 'Unreported');
+  assert.equal(accessOf({d:[['Access','Private']]}), 'Private');
+});

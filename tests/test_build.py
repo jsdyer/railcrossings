@@ -7,6 +7,7 @@ import tempfile
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build import ROOT, build, metadata
+from refresh import point
 
 
 class BuildTests(unittest.TestCase):
@@ -22,6 +23,19 @@ class BuildTests(unittest.TestCase):
         tool = json.loads((self.root / "tool.json").read_text())
         tool.update(changes)
         (self.root / "tool.json").write_text(json.dumps(tool))
+
+    def test_points_preserve_source_precision_and_skip_missing_or_misplaced_values(self):
+        row = {"Latitude": "49.17303", "Longitude": "-122.59081"}
+        self.assertEqual(point("BC", row), [49.17303, -122.59081])
+        for key, value in [("Latitude", "-"), ("Latitude", "nan"), ("Latitude", "43.03819"), ("Longitude", "122")]:
+            self.assertIsNone(point("BC", {**row, key: value}))
+
+    def test_map_coordinates_are_joined_by_number(self):
+        build(self.root)
+        rows = json.loads((self.root / 'dist/data/bc.json').read_text())
+        points = {dict(row['d'])['Crossing number']: row['point'] for row in rows}
+        self.assertEqual(points['17590'], [49.17303, -122.59081])
+        self.assertIsNone(points['51004'])
 
     def test_build_is_scoped_to_web_and_escapes_metadata(self):
         (self.root / "private.txt").write_text("must not publish")

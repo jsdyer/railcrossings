@@ -104,6 +104,22 @@ def build(root=ROOT):
     with tempfile.TemporaryDirectory(prefix="coolcode-tool-") as temporary:
         stage = Path(temporary) / "site"
         shutil.copytree(web, stage)
+        # Keep compact coordinate files in git. Join by Transport Canada number
+        # for delivery so each province still needs only one browser request.
+        data = stage / "data"
+        inventory = json.loads((data / "index.json").read_text(encoding="utf-8"))
+        for group in inventory["groups"]:
+            path = data / group["file"]
+            records = json.loads(path.read_text(encoding="utf-8"))
+            points = json.loads((data / group["points"]).read_text(encoding="utf-8"))
+            if len(points) != group["mapped"]:
+                raise ValueError("Coordinate count changed")
+            for record in records:
+                number = dict(record["d"])["Crossing number"]
+                record["point"] = points.pop(number, None)
+            if points:
+                raise ValueError("Coordinates have no matching crossing")
+            path.write_text(json.dumps(records, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
         common = read_common_pages(root)

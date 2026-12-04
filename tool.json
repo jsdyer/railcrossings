@@ -1,10 +1,11 @@
 {
   "id": "railcrossings",
   "title": "Rail Crossings",
-  "description": "Search Transport Canada’s inventory of road and railway crossings.",
+  "description": "Map Canadian railway crossings by road or community. Compare reported train and vehicle traffic and check whether access was public or private.",
   "category": "places",
   "tags": [
     "rail",
+    "map",
     "crossings",
     "roads",
     "Canada",

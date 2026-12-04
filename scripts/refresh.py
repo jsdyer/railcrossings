@@ -15,6 +15,34 @@ URL = "https://open.canada.ca/data/dataset/d0f54727-6c0b-4e5a-aa04-ea1463cf9f4c/
 SOURCE = "https://tc.canada.ca/en/rail-transportation/grade-crossings/grade-crossings-inventory"
 
 
+# Deliberately broad checks for clearly misplaced points. These rectangles
+# do not certify that a crossing lies within a provincial boundary.
+REGIONS = {
+    'AB': ('Alberta', 48, 61, -121, -109),
+    'BC': ('British Columbia', 47, 61, -141, -113),
+    'MB': ('Manitoba', 48, 61, -103, -88),
+    'NB': ('New Brunswick', 44, 49, -70, -63),
+    'NL': ('Newfoundland and Labrador', 46, 61, -68, -52),
+    'NS': ('Nova Scotia', 43, 48, -67, -59),
+    'NT': ('Northwest Territories', 59, 80, -137, -101),
+    'ON': ('Ontario', 41, 58, -96, -73),
+    'QC': ('Quebec', 44, 63, -80, -56),
+    'SK': ('Saskatchewan', 48, 61, -111, -100),
+    'YT': ('Yukon', 59, 71, -142, -122),
+    'PE': ('Prince Edward Island', 45, 48, -65, -61),
+    'NU': ('Nunavut', 50, 84, -121, -60),
+}
+
+
+def point(province, row):
+    try:
+        lat, lon = float(row['Latitude']), float(row['Longitude'])
+    except (ValueError, TypeError):
+        return None
+    _, south, north, west, east = REGIONS[province]
+    return [lat, lon] if south <= lat <= north and west <= lon <= east else None
+
+
 def refresh(path=None):
     if path:
         raw = Path(path).read_bytes()
@@ -23,15 +51,23 @@ def refresh(path=None):
         with urllib.request.urlopen(request, timeout=120) as response:
             raw = response.read()
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
-    required = {"TC Number", "Province", "Location", "Road  Authority", "Railway Company", "Protection", "Trains Daily", "Vehicles Daily"}
+    required = {"TC Number", "Province", "Location", "Road  Authority", "Railway Company", "Protection", "Trains Daily", "Vehicles Daily", "Latitude", "Longitude", "Subdivision"}
     if not required.issubset(reader.fieldnames or []):
         raise ValueError("The crossing file is missing required columns")
     groups = defaultdict(list)
+    positions = defaultdict(dict)
+    seen = set()
     for row in reader:
         province = row["Province"].strip()
         number = row["TC Number"].strip()
         if not province or not number:
             continue
+        if number in seen or province not in REGIONS:
+            raise ValueError("Duplicate crossing number or unknown province")
+        seen.add(number)
+        location_point = point(province, row)
+        if location_point:
+            positions[province][number] = location_point
         place = row["Road  Authority"].strip()
         location = row["Location"].strip() or "Unnamed crossing"
         details = []
@@ -42,6 +78,8 @@ def refresh(path=None):
         groups[province].append({"t": location, "s": f'{place} · Crossing {number}', "a": place, "d": details, "k": ' '.join([number, place, row["Railway Company"], row["Subdivision"]]), "l": SOURCE})
     if sum(map(len, groups.values())) < 10000 or not groups.get("BC") or not groups.get("ON"):
         raise ValueError("The crossing download is unexpectedly small; previous data was kept")
+    if sum(map(len, positions.values())) < len(seen) * 0.8:
+        raise ValueError("Unexpected loss of usable locations. Check the coordinate columns.")
     dest = ROOT / "web/data"
     dest.mkdir(parents=True, exist_ok=True)
     entries = []
@@ -49,8 +87,11 @@ def refresh(path=None):
         records.sort(key=lambda r: (r["a"], r["t"]))
         filename = province.lower() + ".json"
         atomic_json(dest / filename, records)
-        entries.append({"code": province, "name": province, "file": filename, "count": len(records)})
-    atomic_json(dest / "index.json", {"groups": entries, "count": sum(map(len, groups.values())), "retrieved": datetime.now(timezone.utc).date().isoformat(), "edition": "Transport Canada 2023 inventory", "source": SOURCE})
+        points_file = province.lower() + "-points.json"
+        atomic_json(dest / points_file, positions[province])
+        entries.append({"code": province, "name": REGIONS[province][0], "file": filename,
+                        "points": points_file, "mapped": len(positions[province]), "count": len(records)})
+    atomic_json(dest / "index.json", {"groups": entries, "count": sum(map(len, groups.values())), "retrieved": datetime.now(timezone.utc).date().isoformat(), "edition": "Transport Canada 2023 inventory", "source": SOURCE, "download": URL})
     print(f'Saved {sum(map(len, groups.values())):,} crossing records')
 
 

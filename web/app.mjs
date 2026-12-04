@@ -1,8 +1,10 @@
-import { matches, recordText } from './model.mjs';
-const byId = id => document.getElementById(id);
-const elements = { group: byId('group'), options: byId('group-options'), query: byId('query'), status: byId('status'), results: byId('results'), more: byId('more') };
+import { matches, recordText, accessOf } from './model.mjs';
+import { createMap } from './map.mjs';
+
+const id = key => document.getElementById(key);
 const params = new URLSearchParams(location.search);
-let config, index, selectedGroup, records = [], matched = [], visible = 30, requestNumber = 0;
+let index, group, records = [], matched = [], mapped = [], visible = 30, request = 0;
+let map, open = false, timer;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -10,94 +12,187 @@ function element(tag, text, className) {
   if (className) node.className = className;
   return node;
 }
-function render() {
-  matched = records.filter(record => matches(record, elements.query.value));
-  elements.results.replaceChildren();
-  for (const record of matched.slice(0, visible)) {
-    const card = element('article', '', 'record');
-    card.append(element('h3', record.t), element('p', record.s));
-    const list = document.createElement('dl');
-    for (const [label, value] of record.d || []) list.append(element('dt', label), element('dd', value));
-    card.append(list);
-    try {
-      const destination = new URL(record.l);
-      if (destination.protocol === 'https:') {
-        const link = element('a', 'Original source');
-        link.href = destination.href;
-        link.rel = 'noopener';
-        card.append(link);
-      }
-    } catch { /* An invalid source URL is omitted. */ }
-    elements.results.append(card);
-  }
-  const noun = matched.length === 1 ? 'record' : 'records';
-  elements.status.textContent = `${matched.length.toLocaleString('en-CA')} matching ${noun} in ${selectedGroup.name}. Showing ${Math.min(visible, matched.length).toLocaleString('en-CA')}.`;
-  elements.more.hidden = matched.length <= visible;
+function button(label, action) {
+  const node = element('button', label);
+  node.addEventListener('click', action);
+  return node;
 }
-function currentGroup() {
-  const typed = elements.group.value.trim().toLocaleLowerCase('en-CA');
-  return index.groups.find(group => group.name.toLocaleLowerCase('en-CA') === typed || group.code.toLocaleLowerCase('en-CA') === typed);
+function link(label, href) {
+  const node = element('a', label);
+  node.href = href;
+  return node;
 }
-async function loadGroup(group) {
-  if (!group) {
-    elements.status.textContent = 'Choose a place from the suggestions to load its records.';
-    elements.results.replaceChildren();
-    elements.more.hidden = true;
-    return;
-  }
-  const request = ++requestNumber;
-  elements.status.textContent = `Loading ${group.name}…`;
-  elements.results.replaceChildren();
-  elements.more.hidden = true;
+function card(record, selected = false) {
+  const card = element('article', '', 'record');
+  card.append(element('h3', record.t), element('p', record.s));
+  const details = element('dl');
+  for (const [key, value] of record.d) details.append(element('dt', key), element('dd', value));
+  if (record.point) details.append(element('dt', 'Reported location'), element('dd', record.point.join(', ')));
+  card.append(details);
+  if (!record.point) card.append(element('p', 'No usable location in this edition.'));
+  else if (!selected) card.append(button('Show on map', () => showMap(record)));
+  const number = Object.fromEntries(record.d)['Crossing number'];
+  card.append(link('Crossing link', '?' + new URLSearchParams({area: group.code, q: number, tc: number})));
   try {
-    const response = await fetch(new URL(`./data/${group.file}`, import.meta.url));
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
-    if (request !== requestNumber) return;
-    if (!Array.isArray(data)) throw new Error('Unexpected data format');
-    selectedGroup = group;
-    elements.group.value = group.name;
-    records = data.map(record => ({ ...record, _search: recordText(record) }));
-    visible = 30;
-    render();
-  } catch (error) {
-    if (request === requestNumber) elements.status.textContent = `Could not load ${group.name}. Check your connection and select the place again.`;
+    const url = new URL(record.l);
+    if (url.protocol === 'https:') card.append(link('Original source', url.href));
+  } catch { /* Omit invalid source links. */ }
+  return card;
+}
+function clearSelection() {
+  map?.mark(null);
+  id('selection').replaceChildren();
+  id('selection').hidden = true;
+}
+function choose(items) {
+  const panel = id('selection');
+  panel.replaceChildren();
+  panel.hidden = false;
+  const detail = element('div');
+  if (items.length > 1) {
+    const select = element('select');
+    select.id = 'nearby';
+    for (const [i, record] of items.entries()) select.add(new Option(record.t + ' · ' + record.s, i));
+    const label = element('label', 'Choose a crossing at this location');
+    label.htmlFor = select.id;
+    select.onchange = () => detail.replaceChildren(card(items[select.value], true));
+    panel.append(label, select);
+  }
+  detail.append(card(items[0], true));
+  panel.append(detail, button('Back to map', () => {
+    clearSelection();
+    id('map').focus({preventScroll: true});
+    id('map').scrollIntoView({block: 'center'});
+  }));
+  panel.focus({preventScroll: true});
+  // Keep the street map in view alongside the start of the selected record.
+  id('map').scrollIntoView({block: 'start'});
+}
+function mapState() {
+  const showing = open && mapped.length > 0;
+  id('map-panel').hidden = !showing;
+  id('toggle').disabled = !mapped.length;
+  id('toggle').textContent = showing ? 'Hide map' : 'Load street map';
+  id('toggle').setAttribute('aria-expanded', String(showing));
+  clearSelection();
+  if (showing && map) map.reset(mapped);
+}
+async function showMap(record) {
+  const current = request;
+  try {
+    await import('./vendor/leaflet.js');
+    if (current !== request || !mapped.length || (record && !mapped.includes(record))) return;
+    open = true;
+    id('map-panel').hidden = false;
+    map ??= createMap(choose);
+    mapState();
+    if (record) map.focus(record);
+    else id('map-panel').scrollIntoView({block: 'nearest'});
+  } catch {
+    open = false;
+    mapState();
+    id('coverage').textContent = 'Map unavailable. The crossing records remain below.';
   }
 }
-let timer;
-elements.group.addEventListener('input', () => {
+id('toggle').onclick = () => {
+  if (open) { open = false; mapState(); }
+  else showMap();
+};
+id('fit').onclick = () => { clearSelection(); map?.fit(); };
+
+const count = n => n.toLocaleString('en-CA');
+function list() {
+  id('results').replaceChildren(...matched.slice(0, visible).map(r => card(r)));
+  id('more').hidden = matched.length <= visible;
+  const noun = matched.length === 1 ? 'record' : 'records';
+  id('status').textContent = count(matched.length) + ' matching ' + noun + ' in ' + group.name
+    + '. Showing ' + count(Math.min(visible, matched.length)) + ' below.';
+}
+let exact = params.get('tc');
+function render() {
+  if (!group) return;
+  const query = id('query').value;
+  const access = id('access').value;
+  matched = records.filter(r => (exact ? Object.fromEntries(r.d)['Crossing number'] === exact : matches(r, query))
+    && (!access || accessOf(r) === access));
+  mapped = matched.filter(r => r.point);
+  visible = 30;
+  list();
+  id('coverage').textContent = count(mapped.length) + ' of ' + count(matched.length) + ' matches have usable locations.'
+    + (matched.length > mapped.length ? ' The rest appear only in the list.' : '');
+  mapState();
+}
+async function loadGroup(code) {
+  const next = index.groups.find(g => g.code === code);
+  const current = ++request;
+  group = null;
+  records = matched = mapped = [];
+  id('group').value = code;
+  id('status').textContent = 'Loading ' + next.name + '…';
+  id('coverage').textContent = '';
+  id('results').replaceChildren();
+  id('more').hidden = true;
+  mapState();
+  try {
+    const response = await fetch(new URL('./data/' + next.file, import.meta.url));
+    if (!response.ok) throw new Error('Unavailable');
+    const data = await response.json();
+    if (current !== request) return;
+    records = data.map(r => ({ ...r, _search: recordText(r) }));
+    group = next;
+    render();
+  } catch {
+    if (current !== request) return;
+    group = null;
+    id('status').textContent = 'Could not load ' + next.name + '. ';
+    id('status').append(button('Try again', () => loadGroup(code)));
+  }
+}
+id('group').onchange = () => {
+  exact = null;
+  // A previous place or crossing number rarely makes sense in a new province.
+  id('query').value = '';
+  loadGroup(id('group').value);
+};
+id('query').oninput = () => {
+  exact = null;
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    const group = currentGroup();
-    if (group && group.code !== selectedGroup?.code) loadGroup(group);
-    else if (!group) {
-      requestNumber += 1;
-      elements.status.textContent = 'Choose a place from the suggestions to load its records.';
-      elements.results.replaceChildren();
-      elements.more.hidden = true;
-    }
-  }, 180);
-});
-elements.query.addEventListener('input', () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => { if (currentGroup() && selectedGroup?.code === currentGroup().code) { visible = 30; render(); } }, 180);
-});
-elements.more.addEventListener('click', () => { visible += 30; render(); });
+  timer = setTimeout(render, 180);
+};
+id('access').onchange = render;
+id('more').onclick = () => { visible += 30; list(); };
+
 try {
-  const [configResponse, indexResponse] = await Promise.all([fetch(new URL('./config.json', import.meta.url)), fetch(new URL('./data/index.json', import.meta.url))]);
-  if (!configResponse.ok || !indexResponse.ok) throw new Error('The catalogue could not be loaded');
-  [config, index] = await Promise.all([configResponse.json(), indexResponse.json()]);
-  byId('source-note').textContent = config.source_note;
-  byId('credit').textContent = config.credit;
-  byId('edition').textContent = `${index.count.toLocaleString('en-CA')} records. ${index.edition}. Retrieved ${index.retrieved}.`;
-  byId('source').href = index.source;
+  const [config, catalogue] = await Promise.all(['config.json', 'data/index.json'].map(async file => {
+    const response = await fetch(new URL(file, import.meta.url));
+    if (!response.ok) throw new Error('Unavailable');
+    return response.json();
+  }));
+  index = catalogue;
+  id('source-note').textContent = config.source_note;
+  id('credit').textContent = config.credit;
+  const total = index.groups.reduce((n, g) => n + g.mapped, 0);
+  id('edition').textContent = count(total) + ' of ' + count(index.count) + ' records have both coordinates within broad regional bounds. '
+    + index.edition + '. Retrieved ' + index.retrieved + '.';
+  id('source').href = index.source;
+  id('download').href = index.download;
   document.querySelector('label[for="group"]').textContent = config.label;
   document.querySelector('label[for="query"]').textContent = config.search;
-  for (const group of index.groups) { const option = document.createElement('option'); option.value = group.name; elements.options.append(option); }
-  for (const [title, url] of config.related) { const link = element('a', title); link.href = url; byId('related').append(link); }
-  elements.query.value = params.get('q') ?? config.default_query;
-  const initial = index.groups.find(group => group.code === (params.get('area') || config.default_group)) || index.groups[0];
-  await loadGroup(initial);
-} catch (error) {
-  elements.status.textContent = 'The data catalogue could not be loaded. Reload the page to try again.';
+  for (const g of index.groups) id('group').add(new Option(g.name + ' (' + g.code + ')', g.code));
+  id('group').disabled = false;
+  for (const [title, url] of config.related) id('related').append(link(title, url));
+  for (const [name, code, query] of config.shortcuts) {
+    id('examples').append(button(name, () => {
+      exact = null;
+      id('query').value = query;
+      id('access').value = '';
+      if (group?.code === code) render();
+      else loadGroup(code);
+    }));
+  }
+  id('query').value = exact || (params.get('q') ?? (params.has('area') ? '' : config.default_query));
+  const initial = index.groups.find(g => g.code === (params.get('area') || config.default_group)) || index.groups[0];
+  await loadGroup(initial.code);
+} catch {
+  id('status').textContent = 'The data catalogue could not be loaded. Reload the page to try again.';
 }
