@@ -3,8 +3,8 @@
   "search": "Road, crossing number, municipality or railway",
   "default_group": "BC",
   "default_query": "Langley",
-  "source_note": "Transport Canada’s 2023 inventory records reported crossing characteristics and traffic estimates. Conditions and volumes may have changed.",
-  "credit": "Transport Canada, Grade Crossings Inventory, Open Government Licence – Canada. Traffic figures are estimates from the 2023 edition.",
+  "source_note": "Transport Canada’s inventory records reported crossing characteristics and traffic estimates. Conditions and volumes may have changed.",
+  "credit": "Transport Canada, Grade Crossings Inventory, Open Government Licence – Canada.",
   "related": [
     [
       "Road crash history",

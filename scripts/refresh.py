@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Import Transport Canada's 2023 grade-crossing inventory."""
+"""Check and import a supported English Transport Canada grade-crossing inventory."""
 import argparse
 import csv
 from collections import defaultdict
 from datetime import datetime, timezone
+from hashlib import sha256
 import io
 import json
 from pathlib import Path
+import re
 import tempfile
 import urllib.request
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = "https://open.canada.ca/data/dataset/d0f54727-6c0b-4e5a-aa04-ea1463cf9f4c/resource/a53fda5b-134f-449d-a639-9b896065fc21/download/en-grade-crossing-inventory-2023-update.csv"
+DATASET = "d0f54727-6c0b-4e5a-aa04-ea1463cf9f4c"
+CATALOGUE = f"https://open.canada.ca/data/api/action/package_show?id={DATASET}"
 SOURCE = "https://tc.canada.ca/en/rail-transportation/grade-crossings/grade-crossings-inventory"
+INVENTORY_PATH = re.compile(rf"/data/dataset/{DATASET}/resource/[a-f0-9-]+/download/en-grade-crossing-inventory-(20\d\d)(?:-update)?\.csv")
 
 
 # Deliberately broad checks for clearly misplaced points. These rectangles
@@ -43,13 +48,54 @@ def point(province, row):
     return [lat, lon] if south <= lat <= north and west <= lon <= east else None
 
 
+def fetch(url, limit):
+    request = urllib.request.Request(url, headers={"User-Agent": "CoolCode.ca rail crossing data"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        content = response.read(limit + 1)
+    if len(content) > limit:
+        raise ValueError("Inventory response exceeds the expected size")
+    return content
+
+
+def inventory_source(resources):
+    candidates = []
+    for resource in resources:
+        url = resource.get("url", "")
+        address = urlsplit(url)
+        if address.scheme != "https" or address.netloc != "open.canada.ca" or address.query or address.fragment:
+            continue
+        match = INVENTORY_PATH.fullmatch(address.path)
+        if match and resource.get("format", "").upper() == "CSV":
+            candidates.append((int(match[1]), resource.get("last_modified") or "", url))
+    if not candidates:
+        raise ValueError("No supported English inventory CSV was found in the official catalogue")
+    year, _, url = max(candidates)
+    return year, url
+
+
 def refresh(path=None):
+    dest = ROOT / "web/data"
+    index = dest / "index.json"
+    previous = json.loads(index.read_text(encoding="utf-8"))
+    year, url = inventory_source([{"url": previous["download"], "format": "CSV"}])
     if path:
         raw = Path(path).read_bytes()
     else:
-        request = urllib.request.Request(URL, headers={"User-Agent": "CoolCode.ca rail crossing data"})
-        with urllib.request.urlopen(request, timeout=120) as response:
-            raw = response.read()
+        package = json.loads(fetch(CATALOGUE, 2_000_000))
+        if not package.get("success") or package["result"]["id"] != DATASET:
+            raise ValueError("The official inventory catalogue did not return the expected dataset")
+        latest, discovered = inventory_source(package["result"]["resources"])
+        if latest < year:
+            raise ValueError("The official catalogue offered an older inventory than the published edition")
+        year, url = latest, discovered
+        raw = fetch(url, 30_000_000)
+    now = datetime.now(timezone.utc)
+    digest = sha256(raw).hexdigest()
+    if digest == previous.get("source_sha256") and url == previous["download"]:
+        if not path:
+            atomic_json(index, {**previous, "checked_at": now.isoformat(timespec="seconds")})
+        print(f"Transport Canada {year} inventory unchanged")
+        return
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
     required = {"TC Number", "Province", "Location", "Road  Authority", "Railway Company", "Protection", "Trains Daily", "Vehicles Daily", "Latitude", "Longitude", "Subdivision"}
     if not required.issubset(reader.fieldnames or []):
@@ -80,8 +126,6 @@ def refresh(path=None):
         raise ValueError("The crossing download is unexpectedly small; previous data was kept")
     if sum(map(len, positions.values())) < len(seen) * 0.8:
         raise ValueError("Unexpected loss of usable locations. Check the coordinate columns.")
-    dest = ROOT / "web/data"
-    dest.mkdir(parents=True, exist_ok=True)
     entries = []
     for province, records in sorted(groups.items()):
         records.sort(key=lambda r: (r["a"], r["t"]))
@@ -91,7 +135,12 @@ def refresh(path=None):
         atomic_json(dest / points_file, positions[province])
         entries.append({"code": province, "name": REGIONS[province][0], "file": filename,
                         "points": points_file, "mapped": len(positions[province]), "count": len(records)})
-    atomic_json(dest / "index.json", {"groups": entries, "count": sum(map(len, groups.values())), "retrieved": datetime.now(timezone.utc).date().isoformat(), "edition": "Transport Canada 2023 inventory", "source": SOURCE, "download": URL})
+    metadata = {"groups": entries, "count": len(seen), "retrieved": now.date().isoformat(),
+                "edition": f"Transport Canada {year} inventory", "source": SOURCE, "download": url,
+                "source_sha256": digest}
+    if not path:
+        metadata["checked_at"] = now.isoformat(timespec="seconds")
+    atomic_json(index, metadata)
     print(f'Saved {sum(map(len, groups.values())):,} crossing records')
 
 

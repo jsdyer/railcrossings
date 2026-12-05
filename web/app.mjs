@@ -173,7 +173,8 @@ try {
   id('credit').textContent = config.credit;
   const total = index.groups.reduce((n, g) => n + g.mapped, 0);
   id('edition').textContent = count(total) + ' of ' + count(index.count) + ' records have both coordinates within broad regional bounds. '
-    + index.edition + '. Retrieved ' + index.retrieved + '.';
+    + index.edition + '. Retrieved ' + index.retrieved + '.'
+    + (index.checked_at ? ' Source checked ' + index.checked_at.slice(0, 10) + ' (UTC).' : '');
   id('source').href = index.source;
   id('download').href = index.download;
   document.querySelector('label[for="group"]').textContent = config.label;
