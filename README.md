@@ -29,3 +29,11 @@ Run `python3 scripts/refresh.py` to check the Open Government catalogue and retr
 GitHub Actions checks the catalogue monthly on the 20th at 09:39 UTC. The same workflow accepts a manual run on `main`. An unchanged CSV advances `data/index.json`’s `checked_at` without changing its edition or retrieval date. Failed validation leaves the existing public edition in place. The schedule guard and CoolCode watchdog cover `refresh.yml`.
 
 Run `node --test tests/*.test.mjs`, `python3 -m unittest discover -s tests -v`, `python3 scripts/build.py` and `python3 tests/browser_smoke.py`. Install the test dependencies from tests/browser-requirements.txt and Playwright Chromium or set CHROMIUM_PATH. The offline build joins coordinates, regenerates example pages and writes the sitemap. Preview dist/ through a local HTTP server. Commit reviewed changes and push main for the Pages workflow to test and publish. Sync the catalogue entry and guide in the CoolCode hub when their wording changes.
+
+### Navigation on subpages
+
+Keep the CoolCode tool home link and search on independently opened records
+and guides. Pages without the shared layout use `/assets/tool-finder.js` alone,
+which adds no visit counter. After editing a template, run
+`python3 scripts/build.py` and publish through the existing main branch
+workflow. Check a nested page on CoolCode after deployment.
