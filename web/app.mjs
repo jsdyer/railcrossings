@@ -108,13 +108,73 @@ function list() {
   id('status').textContent = count(matched.length) + ' matching ' + noun + ' in ' + group.name
     + '. Showing ' + count(Math.min(visible, matched.length)) + ' below.';
 }
+// Opt in to the larger download only after an explicit request. An aborted or
+// incomplete search must never look like there are no records elsewhere.
+let scan;
+function clearScan() {
+  scan?.abort();
+  scan = null;
+  id('other-groups').replaceChildren();
+  id('search-others').hidden = true;
+  id('search-others').disabled = false;
+}
+id('search-others').onclick = async () => {
+  const buttonNode = id('search-others');
+  if (!group || buttonNode.disabled) return;
+  const query = id('query').value, access = id('access').value;
+  const others = index.groups.filter(g => g.code !== group.code);
+  buttonNode.disabled = true;
+  scan = new AbortController();
+  const {signal} = scan;
+  const panel = id('other-groups');
+  panel.textContent = 'Checking the other regions in this inventory…';
+  const hits = [], missed = [];
+  for (const region of others) {
+    if (signal.aborted) return;
+    try {
+      const rows = await readGroup(region, signal);
+      const number = rows.filter(row => (!access || accessOf(row) === access) && matches(row, query)).length;
+      if (number) hits.push([region,number]);
+    } catch {
+      if (signal.aborted) return;
+      missed.push(region.name);
+    }
+  }
+  if (signal.aborted) return;
+  panel.replaceChildren();
+  if (hits.length) {
+    panel.append(element('p','Keep this search and open the matching region.'));
+    for (const [region,number] of hits) {
+      panel.append(button(region.name+' · '+count(number), () => {
+        exact = null;
+        loadGroup(region.code);
+        id('group').focus();
+      }));
+    }
+  } else if (missed.length < others.length) {
+    panel.append(element('p','No matches in the other regions checked. Try a shorter search or change reported access.'));
+  }
+  if (missed.length) {
+    panel.append(element('p','Could not check '+new Intl.ListFormat('en-CA').format(missed)+'. Try again.'));
+    buttonNode.disabled = false;
+  } else buttonNode.hidden = true;
+};
+async function readGroup(region, signal) {
+  const response = await fetch(new URL('./data/' + region.file, import.meta.url), {signal});
+  if (!response.ok) throw new Error('Unavailable');
+  const rows = await response.json();
+  if (!Array.isArray(rows) || rows.length !== region.count) throw new Error('Incomplete inventory');
+  return rows;
+}
 let exact = params.get('tc');
 function render() {
+  clearScan();
   if (!group) return;
   const query = id('query').value;
   const access = id('access').value;
   matched = records.filter(r => (exact ? Object.fromEntries(r.d)['Crossing number'] === exact : matches(r, query))
     && (!access || accessOf(r) === access));
+  if (!exact && query.trim() && index.groups.length > 1) id('search-others').hidden = false;
   mapped = matched.filter(r => r.point);
   visible = 30;
   list();
@@ -123,6 +183,7 @@ function render() {
   mapState();
 }
 async function loadGroup(code) {
+  clearScan();
   const next = index.groups.find(g => g.code === code);
   const current = ++request;
   group = null;
@@ -134,9 +195,7 @@ async function loadGroup(code) {
   id('more').hidden = true;
   mapState();
   try {
-    const response = await fetch(new URL('./data/' + next.file, import.meta.url));
-    if (!response.ok) throw new Error('Unavailable');
-    const data = await response.json();
+    const data = await readGroup(next);
     if (current !== request) return;
     records = data.map(r => ({ ...r, _search: recordText(r) }));
     group = next;
@@ -155,6 +214,7 @@ id('group').onchange = () => {
   loadGroup(id('group').value);
 };
 id('query').oninput = () => {
+  clearScan();
   exact = null;
   clearTimeout(timer);
   timer = setTimeout(render, 180);

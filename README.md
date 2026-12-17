@@ -3,7 +3,7 @@
 [Map Canadian railway crossings](https://coolcode.ca/railcrossings/) or browse the list by province, road, community, railway and reported access.
 
 <!-- coolcode:guide -->
-Try Langley or Halifax and choose Load street map. Select a numbered group to zoom in, then a dot to see the crossing’s reported daily train and vehicle traffic. The list also includes crossings without usable coordinates. Check the displayed inventory edition before interpreting the historical estimates. Some crossings are private.
+Try Langley or Halifax and choose Load street map. If the wrong region is selected, choose Check other regions, then a match to keep the search and access filter. Any region that could not be checked is named separately. Select a numbered group to zoom in, then a dot to see the crossing’s reported daily train and vehicle traffic. The list also includes crossings without usable coordinates. Check the displayed inventory edition before interpreting the historical estimates. Some crossings are private.
 <!-- /coolcode:guide -->
 
 ## Data and attribution
@@ -14,7 +14,7 @@ The map uses the published latitude and longitude joined by Transport Canada cro
 
 ## Privacy and dependencies
 
-Search and filtering run in your browser. CoolCode serves the selected province’s file. A copied crossing link includes its province and public crossing number. The page uses CoolCode’s shared page counter. Opening the street map sends the visible tile area, IP address and ordinary request headers to OpenStreetMap. Panning, zooming and changing results with the map open may request more tiles. No device location permission is needed. If tiles fail, the list, crossing details and source links remain usable.
+Search and filtering run in your browser. CoolCode serves the selected province’s file. Check other regions downloads the other regional files on demand (about 14 MB uncompressed in the current edition). An interrupted or incomplete regional file is excluded and flagged. A copied crossing link includes its province and public crossing number. The page uses CoolCode’s shared page counter. Opening the street map sends the visible tile area, IP address and ordinary request headers to OpenStreetMap. Panning, zooming and changing results with the map open may request more tiles. No device location permission is needed. If tiles fail, the list, crossing details and source links remain usable.
 
 Street tiles © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The map uses locally bundled Leaflet 1.9.4 under its [BSD licence](web/vendor/LEAFLET-LICENSE). Keep the attribution and follow the [tile policy](https://operations.osmfoundation.org/policies/tiles/) when hosting a copy.
 
