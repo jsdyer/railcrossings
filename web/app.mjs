@@ -1,4 +1,4 @@
-import { matches, recordText, accessOf } from './model.mjs';
+import { matches, recordText, accessOf, metrics, dailyTraffic, trafficScale, orderByTraffic } from './model.mjs';
 import { createMap } from './map.mjs';
 
 const id = key => document.getElementById(key);
@@ -22,13 +22,40 @@ function link(label, href) {
   node.href = href;
   return node;
 }
+let maximum;
+const volume = n => n === null ? 'Unreported' : n.toLocaleString('en-CA', {maximumFractionDigits: 12});
+
+function gauges(record) {
+  const strip = element('div', '', 'traffic');
+  for (const [key, label] of Object.entries(metrics)) {
+    const n = record.traffic[key];
+    const box = element('div', '', key);
+    const value = element('strong', volume(n), n === null ? 'absent' : '');
+    box.append(element('span', label), value);
+    if (n !== null) {
+      const bar = element('div', '', 'gauge');
+      bar.setAttribute('aria-hidden','true');
+      const fill = element('div');
+      fill.style.width = (maximum[key] ? 100*n/maximum[key] : 0) + '%';
+      bar.append(fill);
+      box.append(bar);
+    }
+    strip.append(box);
+  }
+  return strip;
+}
 function card(record, selected = false) {
   const card = element('article', '', 'record');
-  card.append(element('h3', record.t), element('p', record.s));
+  const heading = element('div', '', 'station');
+  heading.append(element('h3', record.t), element('span', accessOf(record) + ' access', 'access'));
+  card.append(heading, element('p', record.s), gauges(record));
   const details = element('dl');
   for (const [key, value] of record.d) details.append(element('dt', key), element('dd', value));
   if (record.point) details.append(element('dt', 'Reported location'), element('dd', record.point.join(', ')));
-  card.append(details);
+  const more = element('details');
+  more.open = selected || matched.length === 1;
+  more.append(element('summary', 'Railway, protection and record details'), details);
+  card.append(more);
   if (!record.point) card.append(element('p', 'No usable location in this edition.'));
   else if (!selected) card.append(button('Show on map', () => showMap(record)));
   const number = Object.fromEntries(record.d)['Crossing number'];
@@ -102,7 +129,7 @@ id('fit').onclick = () => { clearSelection(); map?.fit(); };
 
 const count = n => n.toLocaleString('en-CA');
 function list() {
-  id('results').replaceChildren(...matched.slice(0, visible).map(r => card(r)));
+  id('results').replaceChildren(...orderByTraffic(matched, id('sort').value).slice(0, visible).map(r => card(r)));
   id('more').hidden = matched.length <= visible;
   const noun = matched.length === 1 ? 'record' : 'records';
   id('status').textContent = count(matched.length) + ' matching ' + noun + ' in ' + group.name
@@ -176,6 +203,20 @@ function render() {
     && (!access || accessOf(r) === access));
   if (!exact && query.trim() && index.groups.length > 1) id('search-others').hidden = false;
   mapped = matched.filter(r => r.point);
+  maximum = trafficScale(matched);
+  const scale = id('scale');
+  scale.replaceChildren();
+  if (matched.length) {
+    const values = Object.keys(metrics).filter(k => maximum[k] !== null)
+      .map(k => volume(maximum[k]) + ' ' + k);
+    scale.append(element('strong', index.edition + '. '));
+    scale.append(values.length
+      ? 'Bars compare daily estimates with the highest in these matches (' + values.join(', ') + '). Each measure has its own scale. Missing values sort last by traffic. '
+      : 'No traffic estimates for these matches. ');
+    scale.append(link('Source CSV', index.download));
+  } else {
+    scale.textContent = 'Try a shorter search or clear the search to see all crossings in this region.';
+  }
   visible = 30;
   list();
   id('coverage').textContent = count(mapped.length) + ' of ' + count(matched.length) + ' matches have usable locations.'
@@ -191,13 +232,14 @@ async function loadGroup(code) {
   id('group').value = code;
   id('status').textContent = 'Loading ' + next.name + '…';
   id('coverage').textContent = '';
+  id('scale').replaceChildren();
   id('results').replaceChildren();
   id('more').hidden = true;
   mapState();
   try {
     const data = await readGroup(next);
     if (current !== request) return;
-    records = data.map(r => ({ ...r, _search: recordText(r) }));
+    records = data.map(r => ({ ...r, _search: recordText(r), traffic: dailyTraffic(r) }));
     group = next;
     render();
   } catch {
@@ -220,6 +262,20 @@ id('query').oninput = () => {
   timer = setTimeout(render, 180);
 };
 id('access').onchange = render;
+id('sort').onchange = () => {
+  if (!group) return;
+  visible = 30;
+  list();
+};
+id('reset').onclick = () => {
+  clearTimeout(timer);
+  exact = null;
+  id('query').value = '';
+  id('access').value = '';
+  id('sort').value = '';
+  render();
+  id('query').focus();
+};
 id('more').onclick = () => { visible += 30; list(); };
 
 try {
@@ -229,6 +285,7 @@ try {
     return response.json();
   }));
   index = catalogue;
+  id('vintage').textContent = index.edition + ' ↓';
   id('source-note').textContent = config.source_note;
   id('credit').textContent = config.credit;
   const total = index.groups.reduce((n, g) => n + g.mapped, 0);

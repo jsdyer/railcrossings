@@ -6,6 +6,12 @@
 Try Langley or Halifax and choose Load street map. If the wrong region is selected, choose Check other regions, then a match to keep the search and access filter. Any region that could not be checked is named separately. Select a numbered group to zoom in, then a dot to see the crossing’s reported daily train and vehicle traffic. The list also includes crossings without usable coordinates. Check the displayed inventory edition before interpreting the historical estimates. Some crossings are private.
 <!-- /coolcode:guide -->
 
+## Compare reported traffic
+
+Start with Langley and choose **Most vehicles per day** or **Most trains per day**. The list sorts all matches, with unreported values last. **Inventory order** restores the source order. **Clear search** keeps your current region and resets the text, access filter and ordering.
+
+Each bar shows one crossing’s reported daily estimate divided by the largest reported value for that measure across all matches in this region, including later pages and unmapped records. Trains and vehicles have separate scales. A reported zero has an empty bar. Unreported values have no bar. The scale changes as you filter. Follow **Crossing link** to open one record, or match its crossing number against the linked Transport Canada CSV. These historical estimates do not indicate current traffic or crossing safety.
+
 ## Data and attribution
 
 [Transport Canada, Grade Crossings Inventory](https://tc.canada.ca/en/rail-transportation/grade-crossings/grade-crossings-inventory), [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). The retrieval date identifies the imported download. The separate source check date can advance when the publisher still offers the same edition. Traffic figures are estimates from the displayed edition. Conditions, access and volumes may have changed. Follow current signs and respect private property.

@@ -21,3 +21,26 @@ test('missing access stays unreported', () => {
   assert.equal(accessOf({d:[]}), 'Unreported');
   assert.equal(accessOf({d:[['Access','Private']]}), 'Private');
 });
+
+import { dailyTraffic, trafficScale, orderByTraffic } from '../web/model.mjs';
+
+test('traffic estimates retain zeroes and fractions and distinguish missing readings', () => {
+  const values = dailyTraffic({d: [['Reported trains per day', '0.05'], ['Reported vehicles per day', '0']]});
+  assert.deepEqual(values, {trains: 0.05, vehicles: 0});
+  for (const v of ['', ' ', '-', '-1', 'NaN', 'Infinity']) {
+    assert.deepEqual(dailyTraffic({d: [['Reported trains per day', v]]}), {trains:null,vehicles:null});
+  }
+});
+
+test('each traffic scale includes unmapped records, and ordering leaves the inventory unchanged', () => {
+  const a = {traffic:{trains:null, vehicles:125}},
+        b = {traffic:{trains:0, vehicles:null}},
+        c = {traffic:{trains:3.5, vehicles:125}};
+  const rows = [a,b,c];
+  assert.deepEqual(trafficScale(rows), {trains:3.5,vehicles:125});
+  assert.deepEqual(trafficScale([a]), {trains:null,vehicles:125});
+  assert.deepEqual(trafficScale([b]), {trains:0,vehicles:null});
+  assert.deepEqual(orderByTraffic(rows,'trains'), [c,b,a]);
+  assert.deepEqual(orderByTraffic(rows,'vehicles'), [a,c,b]);
+  assert.deepEqual(orderByTraffic(rows,''), [a,b,c]);
+});

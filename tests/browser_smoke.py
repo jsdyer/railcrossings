@@ -36,6 +36,13 @@ def main():
                 assert 'matching record' in page.locator('#status').inner_text()
                 assert page.locator('#query').bounding_box()['y'] < 844
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.select_option('#sort','vehicles')
+                assert '48,300' in page.locator('#results .vehicles strong').first.inner_text()
+                assert '100%' in page.locator('#results .vehicles .gauge div').first.get_attribute('style')
+                page.select_option('#sort','trains')
+                assert '39.86' in page.locator('#results .trains strong').first.inner_text()
+                page.click('#reset')
+                assert page.input_value('#sort') == '' and page.input_value('#query') == ''
                 assert not tiles
                 page.set_viewport_size({'width':320, 'height':760})
                 page.fill('#query','Halifax')

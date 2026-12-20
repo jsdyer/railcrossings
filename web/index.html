@@ -4,16 +4,62 @@
 <link rel="stylesheet" href="{{ASSET_PREFIX}}vendor/leaflet.css"><link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs"></script>{{VISIT_COUNTER}}</head>
 <body data-tool-id="{{TOOL_ID}}"><a class="skip" href="#main">Skip to content</a>
 <header><a href="https://coolcode.ca/">CoolCode.ca</a><a href="{{SOURCE_URL}}">Source and instructions</a></header>
-<main id="main"><div class="eyebrow">TRANSPORT CANADA · GRADE CROSSING INVENTORY</div><h1>{{TITLE}}</h1><p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}
-<section class="search-panel" aria-labelledby="search-heading"><h2 id="search-heading">Search the records</h2>
+<main id="main">
+<div class="poster"><div class="copy"><div class="eyebrow">TRANSPORT CANADA · GRADE CROSSING INVENTORY</div><h1>{{TITLE}}</h1><p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}</div>
+<svg class="landscape" aria-hidden="true" viewBox="0 0 500 244" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="spruce" d="M-2 0v-9h-16l11-17h-7l11-17h-5L0-63 9-43H4l11 17H8L19-9H3V0Z"/>
+    <g id="wheel" fill="#182c36"><circle r="11"/><circle r="6" fill="#718785"/><circle r="3"/></g>
+    <g id="boxcar">
+      <rect x="0" y="0" width="108" height="51" rx="2"/><path stroke="#253c41" stroke-width="3" d="M0 4h108M3 45h102M0 51h114"/>
+      <path opacity=".32" stroke="#15292c" stroke-width="3" d="M9 9v33m7-33v33m7-33v33m7-33v33m8-33v33m31-33v33m7-33v33m7-33v33m7-33v33m7-33v33"/>
+      <path fill="none" stroke="#fff4ce" stroke-width="2" d="M44 12h20v30H44zM44 18h20M44 24h20M44 30h20"/>
+      <use href="#wheel" x="17" y="54"/><use href="#wheel" x="89" y="54"/>
+    </g>
+  </defs>
+  <circle cx="289" cy="95" r="83" fill="#ffe6a0"/>
+  <path fill="#fff4d8" d="M99 64h90q-8-9-27-8-16-24-40-1-12-1-23 9m191-23h118q-7-9-27-8-15-31-43-5-12-5-22 7-18-3-26 6"/>
+  <path fill="#84958a" d="M10 189 129 89l21 10 18-13 30 14 71-60 75 69 19-20 30 9 60-54 47 49v110H10Z"/>
+  <path fill="#ffefd0" d="m215 86 54-46 49 45-36-19 3 11-19-15-14 13 2-9Zm193 0 45-42 39 41-28-19 5 11-18-11-11 9 1-9Z"/>
+  <path fill="#436764" d="m28 186 164-54 34-24 38 18 94-57 56 43 86-43v135H28Z"/>
+  <g fill="#233e42">
+    <path d="m15 201 110-63 90 14 66-21 65 11 154-41v113H15Z"/>
+    <use href="#spruce" x="453" y="132"/><use href="#spruce" x="486" y="112"/>
+    <use href="#spruce" x="384" y="160"/><use href="#spruce" x="415" y="147"/>
+    <use href="#spruce" x="117" y="165"/><use href="#spruce" x="146" y="167"/>
+    <use href="#spruce" transform="translate(81 181) scale(1.4)"/>
+    <use href="#spruce" transform="translate(184 157) scale(.63)"/>
+  </g>
+  <use href="#boxcar" x="373" y="148" fill="#d69532"/><use href="#boxcar" x="486" y="148" fill="#bf4134"/>
+  <g stroke="#172c34" stroke-width="3" stroke-linejoin="round">
+    <path d="M189 198v-35l12-3v-32h47v15h113v55Z" fill="#cc3928"/>
+    <path d="M193 130h59l-7-7h-40Z" fill="#273a3d"/>
+    <path fill="#a1c8c1" d="M206 137h16v17h-16zm22 0h13v17h-13z"/>
+    <path d="M266 142v-5h58v6m-65 8v19m7-19v19m7-19v19m7-19v19m46-18v18m7-18v18m7-18v18m7-18v18" stroke="#742f29"/>
+    <path d="M180 194h190v7H180zm14 7-9 13h20l9-13z" fill="#273a3d"/>
+    <circle cx="196" cy="172" r="4" fill="#ffefba"/>
+  </g>
+  <path fill="#ffecc4" d="M203 178h157v7H207Zm89-19 9-10 9 10h-5v8h-8v-8z"/>
+  <use href="#wheel" x="222" y="204"/><use href="#wheel" x="247" y="204"/><use href="#wheel" x="311" y="204"/><use href="#wheel" x="336" y="204"/>
+  <path stroke="#1e3137" stroke-width="7" d="M0 218h500m-500 10h500"/><path stroke="#1e3137" stroke-width="13" stroke-dasharray="12 12" d="M0 224h500"/>
+  <path fill="#172c34" d="M0 234h500v10H0Z"/>
+  <g transform="translate(89 88) rotate(-6)">
+    <path stroke="#bdc3af" stroke-width="12" d="M0-24v183"/><path stroke="#172c34" stroke-width="4" d="M-6-24v183"/>
+    <g fill="#fffae7" stroke="#c73728" stroke-width="5"><rect x="-60" y="-10" width="120" height="20" transform="rotate(45)"/><rect x="-60" y="-10" width="120" height="20" transform="rotate(-45)"/></g>
+    <path stroke="#1c2b32" stroke-width="8" d="M-30 68h58"/>
+    <g fill="#152a32" stroke="#eddbac" stroke-width="2"><circle cx="-24" cy="68" r="22"/><circle cx="24" cy="68" r="22"/></g>
+    <g fill="#ee4b31"><circle cx="-24" cy="68" r="13"/><circle cx="24" cy="68" r="13"/></g>
+  </g>
+</svg></div>
+<section class="search-panel" aria-labelledby="search-heading"><div class="board"><h2 id="search-heading">Find a crossing</h2><a id="vintage" href="#edition">Inventory dates ↓</a></div>
 <div class="controls">
-<div><label for="group">Province or territory</label><select id="group" disabled></select></div>
 <div><label for="query">Road, community or crossing number</label><input type="search" id="query" autocomplete="off" placeholder="All crossings"></div>
+<div><label for="group">Province or territory</label><select id="group" disabled></select></div>
 <div><label for="access">Reported access</label><select id="access"><option value="">All records</option><option>Public</option><option>Private</option><option>Unreported</option></select></div></div>
+<div class="try"><nav id="examples" aria-label="Example searches">Try </nav><button type="button" id="reset">Clear search</button></div>
 <div class="map-tools"><button id="toggle" aria-expanded="false" aria-controls="map-panel" disabled>Load street map</button>
 <span id="coverage"></span></div>
 <p class="hint" id="privacy">Opening a map requests tiles for the visible area from OpenStreetMap. Your search text stays in this browser.</p>
-<nav id="examples" aria-label="Example searches">Try </nav>
 <p id="status" role="status">Loading the data catalogue…</p>
 <button type="button" id="search-others" hidden>Check other regions · downloads the remaining files</button>
 <div id="other-groups" role="status"></div>
@@ -24,6 +70,8 @@
 <div id="selection" tabindex="-1" hidden></div>
 </section>
 <p class="hint">Locations are approximate. Access and traffic can change. Follow current signs and respect private property.</p>
+<div class="order"><div><label for="sort">List order</label><select id="sort"><option value="">Inventory order</option><option value="trains">Most trains per day</option><option value="vehicles">Most vehicles per day</option></select></div>
+<p class="hint" id="scale"></p></div>
 <div id="results" class="results"></div>
 <button type="button" id="more" hidden>Show more results</button><noscript>Enable JavaScript to search, or browse the sample pages below.</noscript></section>
 <!-- data-result-links -->

@@ -29,3 +29,34 @@ export function groupsInView(records, project, bounds, cell = 48) {
 export function accessOf(record) {
   return Object.fromEntries(record.d).Access || 'Unreported';
 }
+
+export const metrics = {trains: 'Reported trains per day', vehicles: 'Reported vehicles per day'};
+
+export function dailyTraffic(record) {
+  const details = Object.fromEntries(record.d);
+  const values = {};
+  for (const [key, field] of Object.entries(metrics)) {
+    const raw = String(details[field] ?? '').trim();
+    const n = Number(raw);
+    values[key] = raw && Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  return values;
+}
+
+// Derive each scale from the full filtered list, including rows without coordinates.
+export function trafficScale(rows) {
+  const maximum = {trains: null, vehicles: null};
+  for (const {traffic} of rows) {
+    for (const key of Object.keys(metrics)) {
+      if (traffic[key] !== null && (maximum[key] === null || traffic[key] > maximum[key])) {
+        maximum[key] = traffic[key];
+      }
+    }
+  }
+  return maximum;
+}
+
+export function orderByTraffic(rows, key) {
+  if (!Object.hasOwn(metrics, key)) return rows;
+  return rows.slice().sort((a,b) => (b.traffic[key] ?? -1) - (a.traffic[key] ?? -1));
+}
