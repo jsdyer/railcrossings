@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="{{DESCRIPTION}}"><title>Canadian railway crossing map and traffic by community · CoolCode</title>
-<link rel="stylesheet" href="{{ASSET_PREFIX}}vendor/leaflet.css"><link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs"></script>{{VISIT_COUNTER}}</head>
+<link rel="stylesheet" href="{{ASSET_PREFIX}}vendor/leaflet.css"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./passing.css"><script type="module" src="./app.mjs?v=crossings"></script>{{VISIT_COUNTER}}</head>
 <body data-tool-id="{{TOOL_ID}}"><a class="skip" href="#main">Skip to content</a>
 <header><a href="https://coolcode.ca/">CoolCode.ca</a><a href="{{SOURCE_URL}}">Source and instructions</a></header>
 <main id="main">
-<div class="poster"><div class="copy"><div class="eyebrow">TRANSPORT CANADA · GRADE CROSSING INVENTORY</div><h1>{{TITLE}}</h1><p class="intro">{{DESCRIPTION}}</p>{{COMMITMENTS}}</div>
+<div class="poster"><div class="copy"><div class="eyebrow">TRANSPORT CANADA · GRADE CROSSING INVENTORY</div><h1>{{TITLE}}</h1><p class="intro">Compare daily estimates or <a href="#query">find a crossing</a> in Canada.</p>{{COMMITMENTS}}</div>
 <svg class="landscape" aria-hidden="true" viewBox="0 0 500 244" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <path id="spruce" d="M-2 0v-9h-16l11-17h-7l11-17h-5L0-63 9-43H4l11 17H8L19-9H3V0Z"/>
@@ -51,6 +51,34 @@
     <g fill="#ee4b31"><circle cx="-24" cy="68" r="13"/><circle cx="24" cy="68" r="13"/></g>
   </g>
 </svg></div>
+<section id="passing" hidden aria-labelledby="passing-heading">
+  <div class="line-title">
+    <div><span id="passing-edition"></span><h2 id="passing-heading">Busiest by road or rail?</h2></div>
+    <div class="line-controls">
+      <label>Region<select id="passing-region"></select></label>
+      <label>Compare crossings<select id="passing-route"></select></label>
+    </div>
+  </div>
+  <p id="passing-warning" role="status" hidden></p>
+  <div id="passing-content">
+    <div class="line-tools">
+      <div class="line-mode" role="group" aria-label="Compare average daily traffic"><button id="passing-trains">Trains</button><button id="passing-vehicles">Vehicles</button></div>
+      <b id="passing-unit"></b><span id="passing-direction"></span>
+    </div>
+    <div id="passing-list"></div>
+    <p id="passing-answer" role="status"></p>
+    <div class="line-foot">
+      <details><summary>See both counts</summary>
+        <ul id="passing-details"></ul>
+        <p>The train figure is a daily average over a year. A fractional value such as 39.86 means about 40 movements a day on average. The road figure estimates vehicles per day. Changing the view resets the longest bar to the highest estimate for that measure.</p>
+        <p>The illustrations show the order of the records. Distances, layouts and traffic in the drawings are illustrative. The counts do not tell us how often drivers had to wait or how safe a crossing is.</p>
+        <p>Start with the featured examples or browse the same region for groups of two or three public records with matching road and authority labels. Each needs coordinates and both estimates. Matching labels alone cannot establish a continuous road. Featured groups may use different road names or spellings. The search below is separate.</p>
+        <p>Match the TC numbers to <b>Trains Daily</b> and <b>Vehicles Daily</b> in the <a id="passing-source">Transport Canada CSV</a> retrieved <span id="passing-retrieved"></span>. <a href="https://tc.canada.ca/en/programs/rail-safety-improvement-program/rail-safety-improvement-program-applicant-guide-grade-crossing-closure">Traffic definitions, section 4.6</a></p>
+      </details>
+      <a id="passing-share">Link to this set</a>
+    </div>
+  </div>
+</section>
 <section class="search-panel" aria-labelledby="search-heading"><div class="board"><h2 id="search-heading">Find a crossing</h2><a id="vintage" href="#edition">Inventory dates ↓</a></div>
 <div class="controls">
 <div><label for="query">Road, community or crossing number</label><input type="search" id="query" autocomplete="off" placeholder="All crossings"></div>

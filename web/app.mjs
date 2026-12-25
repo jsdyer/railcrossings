@@ -1,3 +1,4 @@
+import { mountPassing } from './passing.mjs';
 import { matches, recordText, accessOf, metrics, dailyTraffic, trafficScale, orderByTraffic } from './model.mjs';
 import { createMap } from './map.mjs';
 
@@ -311,6 +312,7 @@ try {
   id('query').value = exact || (params.get('q') ?? (params.has('area') ? '' : config.default_query));
   const initial = index.groups.find(g => g.code === (params.get('area') || config.default_group)) || index.groups[0];
   await loadGroup(initial.code);
+  mountPassing(index,config,group,records,readGroup);
 } catch {
   id('status').textContent = 'The data catalogue could not be loaded. Reload the page to try again.';
 }

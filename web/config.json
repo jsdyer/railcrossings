@@ -21,6 +21,16 @@
     ["Halifax", "NS", "Halifax"],
     ["Calgary", "AB", "Calgary"]
   ],
+  "comparisons": [
+    {"area": "BC", "label": "Langley · 96 Avenue", "authority": "Langley (BC)", "points": [["600458", "96 Ave"], ["17592", "96Th Avenue"], ["17590", "96 Th Ave"]]},
+    {"area": "BC", "label": "Langley · 96 Avenue and 252 Street", "authority": "Langley (BC)", "points": [["17590", "96 Th Ave"], ["17587", "252 St"]]},
+    {"area": "BC", "label": "Langley · Glover Road", "authority": "Langley (BC)", "points": [["36674", "Glover Rd"], ["17589", "Glover  Road"]]},
+    {"area": "BC", "label": "Abbotsford · Page Road", "authority": "Abbotsford (BC)", "points": [["25656", "Page Rd"], ["17573", "Page Rd"]]},
+    {"area": "NS", "label": "Dartmouth · Wright Avenue", "authority": "Halifax (NS)", "points": [["4366", "Wright Ave"], ["33953", "Wright Ave"]]},
+    {"area": "NB", "label": "Saint John · Mill Street", "authority": "Saint John (NB)", "points": [["30239", "Mill Street"], ["24714", "Mill Street"], ["24713", "Mill Street"]]},
+    {"area": "ON", "label": "Toronto · Bethridge Road", "authority": "Toronto (ON)", "points": [["17931", "Bethridge Rd"], ["17930", "Bethridge Rd"], ["17922", "Bethridge Rd"]]},
+    {"area": "AB", "label": "Strathcona County · Range Road 214", "authority": "Strathcona County (AB)", "points": [["16665", "Range Road 214"], ["17206", "Range Road 214"]]}
+  ],
   "examples": [
     [
       "langley-96-avenue-crossing",

@@ -31,7 +31,36 @@ def main():
                     route.abort()
                 page.route('https://**/*', intercept)
                 page.on('pageerror', lambda error: errors.append(str(error)))
-                page.goto(f'http://127.0.0.1:{server.server_port}/example-tool/')
+                root=f'http://127.0.0.1:{server.server_port}/example-tool/'
+                page.set_viewport_size({'width':1060, 'height':900})
+                page.goto(root+'?area=BC&line=600458.17592.17590&count=trains#passing')
+                page.wait_for_selector('#passing-answer:not(:empty)')
+                assert page.locator('#passing-list strong').all_text_contents()==['4','39.86','39.86']
+                assert '18,004' in page.inner_text('#passing-answer')
+                page.click('#passing-vehicles')
+                assert page.locator('#passing-list strong').all_text_contents()==['18,004','3,208','3,612']
+                assert page.get_attribute('#passing-share','href')=='?area=BC&line=600458.17592.17590&count=vehicles#passing'
+                page.set_viewport_size({'width':320, 'height':760})
+                page.select_option('#passing-route','17590.17587')
+                page.click('#passing summary')
+                assert page.locator('#passing-list strong').all_text_contents()==['3,612','25']
+                assert page.inner_text('#passing-details').count('39.86')==2
+                assert page.get_attribute('#passing-source','href').startswith('https://')
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.select_option('#passing-region','YT')
+                page.wait_for_function("document.querySelector('#passing-warning').textContent.includes('No matching sets')")
+                page.select_option('#passing-region','NS')
+                page.wait_for_selector('#passing-content')
+                assert page.input_value('#passing-route')=='33953.4366'
+                assert page.input_value('#group')=='BC'
+                page.select_option('#passing-region','BC')
+                page.locator('#passing-list a').first.click()
+                page.wait_for_selector('.record')
+                assert 'tc=600458' in page.url and page.locator('#passing').is_hidden()
+                assert not tiles
+                page.set_viewport_size({'width':390, 'height':844})
+                page.goto(root)
+                page.wait_for_selector('#passing-answer:not(:empty)')
                 page.wait_for_selector('.record', timeout=30000)
                 assert 'matching record' in page.locator('#status').inner_text()
                 assert page.locator('#query').bounding_box()['y'] < 844
